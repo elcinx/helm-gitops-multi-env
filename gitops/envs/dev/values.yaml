@@ -1,0 +1,11 @@
+replicaCount: 1
+env: dev
+image:
+  tag: "1.0.0"
+ingress:
+  host: dev.REPLACE_DOMAIN
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {cpu: 100m, memory: 128Mi}
+externalSecret:
+  remoteKey: dev-app-secret

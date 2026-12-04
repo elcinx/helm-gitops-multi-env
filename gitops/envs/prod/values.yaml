@@ -1,0 +1,11 @@
+replicaCount: 3
+env: prod
+image:
+  tag: "1.0.0"
+ingress:
+  host: prod.REPLACE_DOMAIN
+resources:
+  requests: {cpu: 100m, memory: 128Mi}
+  limits: {cpu: 250m, memory: 256Mi}
+externalSecret:
+  remoteKey: prod-app-secret

@@ -1,0 +1,44 @@
+# Tek ApplicationSet -> dev, test, prod Application'larını üretir.
+# Her ortamın chart sürümü gitops/envs/<ortam>/config.json içinde tutulur.
+#   Promotion = o dosyadaki chartVersion'ı değiştirip commit/PR atmak
+#   Rollback  = commit'i git revert etmek (veya chartVersion'ı eski sürüme çekmek)
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: webapp
+  namespace: argocd
+spec:
+  goTemplate: true
+  generators:
+    - git:
+        repoURL: https://github.com/elcinx/helm-gitops-multi-env.git
+        revision: main
+        files:
+          - path: gitops/envs/*/config.json
+  template:
+    metadata:
+      name: 'webapp-{{ .env }}'
+    spec:
+      project: default
+      sources:
+        # 1) Chart: ACR'deki OCI kayıt deposundan, ortama özel sürümle
+        - repoURL: REPLACE_ACR_NAME.azurecr.io/helm
+          chart: webapp
+          targetRevision: '{{ .chartVersion }}'
+          helm:
+            releaseName: webapp
+            valueFiles:
+              - $values/gitops/envs/{{ .env }}/values.yaml
+        # 2) Values: bu Git deposundan
+        - repoURL: https://github.com/elcinx/helm-gitops-multi-env.git
+          targetRevision: main
+          ref: values
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{ .namespace }}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

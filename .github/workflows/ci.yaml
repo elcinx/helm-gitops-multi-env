@@ -1,0 +1,52 @@
+name: ci
+
+# - app/ değişince: image build + ACR'ye push
+# - chart-v* etiketi atılınca: chart paketlenir ve OCI olarak ACR'ye push edilir
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'charts/**']
+    tags: ['chart-v*']
+
+env:
+  ACR_NAME: ${{ vars.ACR_NAME }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint charts/webapp
+      - run: |
+          for e in dev test prod; do
+            helm template webapp charts/webapp -f gitops/envs/$e/values.yaml > /dev/null
+          done
+
+  image:
+    if: github.ref_type == 'branch'
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ACR login
+        run: echo "${{ secrets.ACR_PASSWORD }}" | docker login $ACR_NAME.azurecr.io -u "${{ secrets.ACR_USERNAME }}" --password-stdin
+      - name: Build and push
+        run: |
+          TAG=$(git rev-parse --short HEAD)
+          docker build -t $ACR_NAME.azurecr.io/webapp:$TAG -t $ACR_NAME.azurecr.io/webapp:latest --build-arg APP_VERSION=$TAG app/
+          docker push --all-tags $ACR_NAME.azurecr.io/webapp
+
+  chart:
+    if: github.ref_type == 'tag'
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Package and push chart
+        run: |
+          VERSION=${GITHUB_REF_NAME#chart-v}
+          helm package charts/webapp --version "$VERSION"
+          echo "${{ secrets.ACR_PASSWORD }}" | helm registry login $ACR_NAME.azurecr.io -u "${{ secrets.ACR_USERNAME }}" --password-stdin
+          helm push webapp-$VERSION.tgz oci://$ACR_NAME.azurecr.io/helm

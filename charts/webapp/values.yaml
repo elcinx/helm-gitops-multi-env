@@ -1,0 +1,33 @@
+# Varsayılan değerler. Ortama özel değerler gitops/envs/<ortam>/values.yaml içinde.
+replicaCount: 1
+
+image:
+  repository: REPLACE_ACR_NAME.azurecr.io/webapp
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+env: dev            # APP_ENV olarak uygulamaya geçer
+
+service:
+  port: 80
+  targetPort: 8080
+
+ingress:
+  enabled: true
+  className: nginx
+  host: dev.example.com
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 100m
+    memory: 128Mi
+
+# External Secrets Operator: Azure Key Vault -> Kubernetes Secret
+externalSecret:
+  enabled: true
+  secretStoreName: azure-keyvault   # ClusterSecretStore adı
+  refreshInterval: 1h
+  remoteKey: dev-app-secret         # Key Vault'taki secret adı (ortama göre değişir)
