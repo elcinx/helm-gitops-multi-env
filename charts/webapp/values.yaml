@@ -2,7 +2,7 @@
 replicaCount: 1
 
 image:
-  repository: REPLACE_ACR_NAME.azurecr.io/webapp
+  repository: elcinhelm231118.azurecr.io/webapp
   tag: "1.0.0"
   pullPolicy: IfNotPresent
 

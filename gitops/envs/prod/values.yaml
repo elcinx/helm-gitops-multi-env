@@ -3,7 +3,7 @@ env: prod
 image:
   tag: "1.0.0"
 ingress:
-  host: prod.REPLACE_DOMAIN
+  host: prod.172.130.190.59.nip.io
 resources:
   requests: {cpu: 100m, memory: 128Mi}
   limits: {cpu: 250m, memory: 256Mi}

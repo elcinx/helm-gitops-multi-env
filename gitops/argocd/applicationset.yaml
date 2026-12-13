@@ -22,7 +22,7 @@ spec:
       project: default
       sources:
         # 1) Chart: ACR'deki OCI kayıt deposundan, ortama özel sürümle
-        - repoURL: REPLACE_ACR_NAME.azurecr.io/helm
+        - repoURL: elcinhelm231118.azurecr.io/helm
           chart: webapp
           targetRevision: '{{ .chartVersion }}'
           helm:

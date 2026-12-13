@@ -3,7 +3,7 @@ env: dev
 image:
   tag: "1.0.0"
 ingress:
-  host: dev.REPLACE_DOMAIN
+  host: dev.172.130.190.59.nip.io
 resources:
   requests: {cpu: 50m, memory: 64Mi}
   limits: {cpu: 100m, memory: 128Mi}
