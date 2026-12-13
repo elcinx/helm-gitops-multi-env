@@ -30,14 +30,16 @@ docs/azure-setup.md     Azure kurulum adımları
 
 ## Kurulum
 
-Ayrıntılar: [docs/azure-setup.md](docs/azure-setup.md). `REPLACE_*` yer tutucularını
-kendi değerlerinle doldur (`grep -r REPLACE_ .`).
+Ayrıntılar: [docs/azure-setup.md](docs/azure-setup.md). Bu depodaki değerler (ACR adı, Key Vault adı,
+`nip.io` alan adı) kurulum sırasında kullanılanlardır. Kendi hesabında denemek için
+`elcinhelm231118`, `kv-elcin-helm-231118` ve `172.130.190.59` değerlerini kendi kaynaklarınla değiştir.
 
 ## Mimari diyagram
 
 ```mermaid
-flowchart LR
+flowchart TB
     dev["Geliştirici"]
+    user["Kullanıcı<br/>dev / test / prod .nip.io"]
 
     subgraph GH["GitHub"]
         repo["Git deposu<br/>app/ · charts/ · gitops/envs/"]
@@ -46,34 +48,34 @@ flowchart LR
 
     subgraph AZ["Azure · rg-helm-gitops"]
         acr[("ACR<br/>webapp image<br/>helm/webapp chart 0.1.0 · 0.2.0 · 0.3.0")]
-        kv[("Key Vault<br/>dev/test/prod-app-secret")]
-        mi["Managed Identity<br/>Key Vault Secrets User"]
 
         subgraph AKS["AKS · Sweden Central"]
             argo["Argo CD<br/>ApplicationSet"]
-            eso["External Secrets<br/>Operator"]
             ing["ingress-nginx"]
+            eso["External Secrets<br/>Operator"]
             subgraph NS["Namespace'ler"]
-                d["dev · 1 replika"]
-                t["test · 2 replika"]
-                p["prod · 3 replika"]
+                direction LR
+                d["dev<br/>1 replika"]
+                t["test<br/>2 replika"]
+                p["prod<br/>3 replika"]
+                d -->|"terfi"| t -->|"terfi"| p
             end
         end
-    end
 
-    user["Kullanıcı<br/>dev/test/prod.IP.nip.io"]
+        mi["Managed Identity<br/>Key Vault Secrets User"]
+        kv[("Key Vault<br/>dev / test / prod-app-secret")]
+    end
 
     dev -->|"commit / chart-v* etiketi"| repo
     repo -->|"tetikler"| ci
-    ci -->|"docker push"| acr
-    ci -->|"helm push OCI"| acr
+    ci -->|"docker push · helm push OCI"| acr
     repo -->|"values + chartVersion"| argo
     acr -->|"chart çekilir"| argo
     argo -->|"sync"| NS
+    user --> ing --> NS
     eso -->|"Workload Identity"| mi
     mi -->|"secret okur"| kv
     eso -->|"Kubernetes Secret"| NS
-    user --> ing --> NS
 ```
 
 **Akış:** Geliştirici kodu ya da bir `chart-vX.Y.Z` etiketini GitHub'a gönderir. CI image'ı
