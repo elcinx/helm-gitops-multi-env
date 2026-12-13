@@ -41,7 +41,7 @@ spec:
           {{- end }}
           readinessProbe:
             httpGet:
-              path: /health
+              path: /health-bozuk
               port: {{ .Values.service.targetPort }}
             initialDelaySeconds: 3
           livenessProbe:
