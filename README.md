@@ -234,6 +234,14 @@ Ana maliyet kalemleri (nitelik olarak anlatılmıştır, ölçüm değildir; gü
 | ACR Basic | Küçük, sabit günlük ücret |
 | Key Vault | İşlem sayısına bağlı, bu projede ihmal edilebilir |
 
+**Başlangıç durumu (13 Aralık 2026, kaynaklar kurulduktan sonra):** Azure portalının ana sayfasındaki *Costs* kutusu 200 USD'lik
+deneme kredisinin tamamının kullanılabilir olduğunu ve 30 gün kaldığını gösteriyor. Azure maliyet verisini 24-48 saat gecikmeyle
+işlediği için *Cost analysis* sayfası bu tarihte henüz veri göstermedi. Ayrıca deneme aboneliği, abonelik kapsamındaki Cost Management
+sayfalarını desteklemiyor (Azure hatası: *subscription doesn't have valid WebDirect/AIRS offer type*); maliyet verisi yalnızca
+fatura hesabı kapsamında görüntülenebiliyor.
+
+![Azure portalı: 200 USD kullanılabilir kredi, 30 gün kaldı](docs/img/maliyet-baslangic.png)
+
 **Gerçek harcama özeti (Azure portalından doldurulacak):**
 
 - Cost Management → Cost analysis, toplam harcama: `<TUTAR> USD` (`<TARİH>` itibarıyla)
