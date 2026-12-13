@@ -86,8 +86,159 @@ Secret olarak yazar. Trafik ingress-nginx üzerinden ortamlara dağılır.
 
 ## Rapor
 
-_TODO: Amaç, mimari, servisler, sonuçlar, maliyet, ekran görüntüleri, harcama özeti._
+### 1. Amaç
+
+Bir uygulamanın Helm chart olarak paketlenip bulutta **dev, test ve prod** ortamlarına **GitOps** yöntemiyle
+dağıtılmasını göstermek. Hedefler:
+
+- Üç ortam tek Git deposundan yönetilir; ortama özel ayarlar (replika sayısı, kaynak limiti, alan adı) values dosyalarıyla verilir.
+- Chart, bulut kayıt deposunda (Azure Container Registry, OCI) **sürümlü** tutulur.
+- Şifreler Git'te değil, **Azure Key Vault**'ta durur ve kümeye otomatik çekilir.
+- Yeni sürüm dev'den prod'a **terfi** ettirilir; hatalı sürümde **önceki chart sürümüne geri dönülür**.
+
+Uygulamanın kendisi bilerek basit tutuldu (`/`, `/health`, `/version`); odak dağıtım hattıdır.
+
+### 2. Mimari ve kullanılan servisler
+
+Mimari diyagram yukarıdadır. Kullanılan bileşenler ve seçim nedenleri:
+
+| Bileşen | Ne için | Neden bu seçildi |
+|---|---|---|
+| **Azure Kubernetes Service (AKS)** | Üç ortamın çalıştığı yönetilen Kubernetes (Sweden Central, 2 düğüm `Standard_B2s_v2`) | Kontrol düzlemini Azure yönetir; Workload Identity desteği hazır |
+| **Azure Container Registry (ACR)** | Uygulama image'ı ve Helm chart'ı (OCI) | Hem image hem chart için tek kayıt deposu; AKS ile entegre (`AcrPull`) |
+| **Helm** | Uygulamayı şablonlayıp paketler | Ortamlar aynı chart'ı farklı values ile kullanır |
+| **Argo CD (ApplicationSet)** | Git'teki durumu kümeye uygular | Tek şablondan üç ortam üretir; terfi ve geri dönüş Git commit'iyle olur |
+| **Azure Key Vault** | `dev/test/prod-app-secret` | Şifreler kod deposundan ayrı, RBAC ile korunur |
+| **External Secrets Operator** | Key Vault'tan Kubernetes Secret üretir | Uygulama şifreyi ortam değişkeni olarak alır, Git'te şifre yoktur |
+| **Workload Identity + Managed Identity** | ESO'nun Key Vault'a parolasız erişimi | Saklanacak anahtar/parola yok; yalnızca okuma rolü (`Key Vault Secrets User`) |
+| **ingress-nginx** | Dış trafiği ortamlara yönlendirir | Tek yük dengeleyici IP'si, ortam başına host kuralı |
+| **GitHub Actions** | CI: lint, image build, chart paketleme ve push | Depoyla aynı yerde, ek maliyet yok |
+
+### 3. Kurulum
+
+Tüm adımlar [docs/azure-setup.md](docs/azure-setup.md) dosyasındadır. Özet:
+
+1. Bütçe uyarısı kuruldu (50 USD bütçe; 10 / 25 / 50 USD eşiklerinde e-posta).
+2. Kaynak grubu `rg-helm-gitops`, ACR `elcinhelm231118` (Basic), AKS `aks-helm-gitops`, Key Vault `kv-elcin-helm-231118` oluşturuldu.
+3. Kümeye `ingress-nginx`, `argo-cd` ve `external-secrets` Helm ile kuruldu.
+4. ESO için Managed Identity, Key Vault rolü ve federated credential tanımlandı; `ClusterSecretStore` uygulandı.
+5. CI için yalnızca ilgili depolara yazma yetkili, Argo CD için yalnızca okuma yetkili iki **ACR token'ı** oluşturuldu (kapsam haritalarıyla sınırlı).
+6. `ApplicationSet` uygulandı; üç ortam otomatik ayağa kalktı.
+
+Ortamların ayarları:
+
+| Ortam | Replika | CPU / bellek limiti | Adres |
+|---|---|---|---|
+| dev | 1 | 100m / 128Mi | `dev.172.130.190.59.nip.io` |
+| test | 2 | 150m / 192Mi | `test.172.130.190.59.nip.io` |
+| prod | 3 | 250m / 256Mi | `prod.172.130.190.59.nip.io` |
+
+### 4. CI/CD akışı
+
+- `app/` veya `charts/` değişince CI önce `helm lint` ve üç ortam için `helm template` çalıştırır, ardından image'ı commit hash'iyle etiketleyip ACR'ye gönderir.
+- `chart-vX.Y.Z` etiketi atılınca CI chart'ı paketleyip `oci://elcinhelm231118.azurecr.io/helm` altına yükler.
+- Argo CD, ortamın `gitops/envs/<ortam>/config.json` dosyasındaki `chartVersion` değerine göre chart'ı ACR'den, values dosyasını Git'ten alır.
+
+### 5. Sonuçlar
+
+#### 5.1 Üç ortamın tek depodan yönetimi
+
+Başlangıçta `webapp-dev`, `webapp-test` ve `webapp-prod` uygulamaları Argo CD'de **Synced / Healthy** oldu.
+Her ortamın `/version` çıktısı kendi ortam adını ve `secret_loaded: true` değerini döndürdü; yani şifre Key Vault'tan geldi.
+
+#### 5.2 Terfi (promotion) demosu: chart 0.1.0 → 0.2.0
+
+Chart 0.2.0'da `RollingUpdate` stratejisi (`maxUnavailable: 0`) ve pod'lara `helm.sh/chart` etiketi eklendi.
+Terfi, ilgili `config.json` dosyasındaki sürümü değiştirip commit etmekle yapıldı:
+
+| Sıra | Commit | Sonuç |
+|---|---|---|
+| 1 | `Promotion: dev -> chart 0.2.0` | dev pod'ları `webapp-0.2.0` etiketiyle yenilendi |
+| 2 | `Promotion: test -> chart 0.2.0` | test yenilendi |
+| 3 | `Promotion: prod -> chart 0.2.0` | prod yenilendi |
+
+`maxUnavailable: 0` ayarı nedeniyle eski pod'lar yenileri hazır olana kadar servis vermeye devam eder. Her terfiden sonra
+üç ortamın `/health` adresi 200 döndürdü. (Terfi sırasında kesintisiz yanıt, sürekli istek göndererek ayrıca ölçülmedi.)
+
+#### 5.3 Hatalı sürümde geri dönüş (rollback) demosu
+
+Kasıtlı olarak hatalı bir **chart 0.3.0** yayınlandı (readiness probe yolu var olmayan bir adrese çevrildi) ve yalnızca dev'e terfi ettirildi:
+
+- Yeni pod hazır olamadı (`0/1`), Argo CD uygulamayı **Progressing** gösterdi.
+- `maxUnavailable: 0` sayesinde eski 0.2.0 pod'u çalışmaya devam etti; dev `/health` 200 döndürmeye devam etti.
+- Terfi commit'i `git revert` ile geri alındı (`Rollback: dev -> chart 0.2.0`). Argo CD dev'i 0.2.0'a döndürdü, uygulama tekrar **Healthy** oldu.
+- Chart kaynağındaki hatalı değişiklik de geri alındı; ACR'deki 0.3.0 geçmiş kaydı olarak kaldı.
+
+Sonuç: ACR'de chart sürümleri `0.1.0`, `0.2.0`, `0.3.0` (hatalı); dev, test ve prod `0.2.0`'da.
+
+### 6. Karşılaşılan sorunlar ve çözümleri
+
+| Sorun | Neden | Çözüm |
+|---|---|---|
+| Azure ücretsiz hesabı okul e-postasıyla açılamadı ("not eligible") | Okul hesabı kurum hesabıydı | Kişisel Microsoft hesabı ve düşük bakiyeli sanal banka kartıyla ücretsiz hesap açıldı |
+| ACR oluşturulamadı | West Europe yeni müşteri kabul etmiyordu | ACR North Europe'ta açıldı |
+| `az aks create` "Incorrect padding" verdi | `~/.ssh` yoktu, CLI varsayılan yolu anahtar metni sandı | `ssh-keygen` ile anahtar üretilip `--ssh-key-value` verildi |
+| `Standard_B2s` aboneliğe kapalıydı | Deneme aboneliğinde bölgeye göre VM boyutu kısıtı var | 12 bölge tarandı, Sweden Central'da `Standard_B2s_v2` açılabildi |
+| `ClusterSecretStore` uygulanamadı | Yeni ESO sürümü `v1beta1` API'sini kaldırmış | `ClusterSecretStore` ve `ExternalSecret` `v1`'e çevrildi |
+| Pod'lar image çekemeyecekti | Values'ta olmayan `1.0.0` etiketi vardı | Üç ortamın etiketi ACR'deki gerçek etikete çevrildi |
+| ACR token şifreleri komut çıktısında göründü | Azure CLI şifreyi kendi uyarısında yazdırıyor | Şifreler hemen yenilendi, eskiler geçersiz kılındı |
+
+### 7. Maliyet
+
+Bütçe uyarısı 50 USD üzerinden kuruldu (eşikler 10 / 25 / 50 USD). Harcamalar 200 USD'lik deneme kredisinden düştü;
+ücretli plana geçilmedi ve karttan para çekilmedi. Kart yalnızca doğrulama içindi ve düşük bakiyeli bir sanal karttı.
+
+Ana maliyet kalemleri (nitelik olarak anlatılmıştır, ölçüm değildir; güncel fiyatlar Azure fiyat sayfasından kontrol edilmelidir):
+
+| Kalem | Not |
+|---|---|
+| AKS düğümleri (2 × `Standard_B2s_v2`) | En büyük kalem; çalışmadığı zamanlarda `az aks stop` ile durdurulabilir |
+| AKS düğüm diskleri ve Load Balancer / genel IP | Küme durdurulsa da disk ve IP kalemleri tamamen kapanmaz |
+| ACR Basic | Küçük, sabit günlük ücret |
+| Key Vault | İşlem sayısına bağlı, bu projede ihmal edilebilir |
+
+**Gerçek harcama özeti (Azure portalından doldurulacak):**
+
+- Cost Management → Cost analysis, toplam harcama: `<TUTAR> USD` (`<TARİH>` itibarıyla)
+- Kalem bazında dağılım: `<AKS: ...> · <ACR: ...> · <Diğer: ...>`
+- Kalan kredi: `<TUTAR> USD`
+
+Teslimden sonra tüm kaynaklar silinir:
+
+```powershell
+az group delete -n rg-helm-gitops --yes --no-wait
+```
+
+### 8. Ekran görüntüleri
+
+Aşağıdaki görüntüler `docs/img/` altına eklenecektir:
+
+| Görüntü | Dosya |
+|---|---|
+| Azure portalı: kaynak grubundaki kaynaklar | `docs/img/azure-kaynaklar.png` |
+| ACR: `webapp` image'ları ve `helm/webapp` chart sürümleri | `docs/img/acr-depolar.png` |
+| Key Vault: üç secret | `docs/img/keyvault.png` |
+| Argo CD: üç uygulama Synced / Healthy | `docs/img/argocd-uygulamalar.png` |
+| Rollback: dev **Progressing** hâli | `docs/img/rollback-progressing.png` |
+| GitHub: Promotion ve Rollback commit geçmişi | `docs/img/commit-gecmisi.png` |
+| GitHub Actions: başarılı CI çalışmaları | `docs/img/ci.png` |
+| Maliyet analizi ve bütçe uyarısı | `docs/img/maliyet.png` |
+
+### 9. Sınırlamalar ve geliştirme önerileri
+
+- Trafik HTTP'dir; üretimde cert-manager ile TLS ve gerçek alan adı gerekir (`nip.io` yalnızca demo içindir).
+- Terfi şu an elle yapılan bir commit'tir; otomatik terfi için PR tabanlı bir akış eklenebilir.
+- Rollback demosu manuel `git revert` ile yapıldı; Argo Rollouts ile ölçüme dayalı otomatik geri dönüş eklenebilir.
+- Secret değerleri bu projede örnek değerlerdir; gerçek bir sistemde Key Vault'taki şifrelerin döndürülmesi (rotation) planlanmalıdır.
 
 ## Yapay zekâ kullanım beyanı
 
-_TODO: Hangi araçlar hangi kısımlarda kullanıldı._
+Bu projede **Claude Code** (Anthropic) yapay zekâ kodlama asistanı kullanıldı. Kullanıldığı kısımlar:
+
+- Helm chart, Argo CD ApplicationSet, External Secrets ve GitHub Actions dosyalarının taslağının yazılması
+- Azure CLI ve `kubectl` komutlarının çalıştırılması, hata mesajlarının (bölge kısıtı, SSH anahtarı, ESO API sürümü, image etiketi) teşhisi ve çözümü
+- Promotion ve rollback demosunun hazırlanması
+- Mimari diyagramın (Mermaid) ve bu raporun yazılması
+
+Öğrencinin yaptıkları: proje konusunun ve mimari yönün seçilmesi, Azure hesabı ve sanal kartın açılması, bütçe uyarısının kurulması,
+GitHub secret'larının eklenmesi, çıktıların gözden geçirilmesi, ekran görüntülerinin ve gerçek harcama rakamlarının eklenmesi, demo videosunun kaydı.
