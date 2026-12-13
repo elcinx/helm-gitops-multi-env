@@ -170,6 +170,18 @@ Kasıtlı olarak hatalı bir **chart 0.3.0** yayınlandı (readiness probe yolu 
 - Terfi commit'i `git revert` ile geri alındı (`Rollback: dev -> chart 0.2.0`). Argo CD dev'i 0.2.0'a döndürdü, uygulama tekrar **Healthy** oldu.
 - Chart kaynağındaki hatalı değişiklik de geri alındı; ACR'deki 0.3.0 geçmiş kaydı olarak kaldı.
 
+**Argo CD uygulama listesi:** hatalı 0.3.0'a alınan `webapp-dev` **Progressing**, test ve prod 0.2.0'da **Healthy**.
+
+![Argo CD: webapp-dev Progressing, test ve prod Healthy](docs/img/rollback-progressing.png)
+
+**Pod ağacı:** eski ReplicaSet'in pod'u `1/1` çalışıyor, hatalı 0.3.0'ın yeni pod'u `0/1` hazır olamıyor.
+
+![Argo CD pod ağacı: eski pod 1/1, yeni pod 0/1](docs/img/rollback-pod-agaci.png)
+
+**kubectl çıktısı:** pod'lar chart etiketleriyle (`webapp-0.2.0` çalışıyor, `webapp-0.3.0` hazır değil).
+
+![kubectl get pods: 0.2.0 1/1, 0.3.0 0/1](docs/img/rollback-kubectl.png)
+
 Sonuç: ACR'de chart sürümleri `0.1.0`, `0.2.0`, `0.3.0` (hatalı); dev, test ve prod `0.2.0`'da.
 
 #### 5.4 Rollout sırasında kaybedilen istek ölçümü
@@ -244,7 +256,7 @@ Aşağıdaki görüntüler `docs/img/` altına eklenecektir:
 | ACR: `webapp` image'ları ve `helm/webapp` chart sürümleri | `docs/img/acr-depolar.png` |
 | Key Vault: üç secret | `docs/img/keyvault.png` |
 | Argo CD: üç uygulama Synced / Healthy | `docs/img/argocd-uygulamalar.png` |
-| Rollback: dev **Progressing** hâli | `docs/img/rollback-progressing.png` |
+| Rollback: dev **Progressing** hâli (bölüm 5.3'e eklendi) | `docs/img/rollback-progressing.png`, `docs/img/rollback-pod-agaci.png`, `docs/img/rollback-kubectl.png` |
 | GitHub: Promotion ve Rollback commit geçmişi | `docs/img/commit-gecmisi.png` |
 | GitHub Actions: başarılı CI çalışmaları | `docs/img/ci.png` |
 | Maliyet analizi ve bütçe uyarısı | `docs/img/maliyet.png` |
