@@ -188,7 +188,8 @@ Sonuç: ACR'de chart sürümleri `0.1.0`, `0.2.0`, `0.3.0` (hatalı); dev, test 
 
 `scripts/kesinti_testi.py` betiği, prod adresine (`/version`) 230 saniye boyunca saniyede yaklaşık 10 istek gönderdi.
 Test sürerken prod'un image etiketi Git commit'iyle değiştirilip (`b85a66f` → `33bf4b4`) ardından `git revert` ile geri alındı;
-böylece iki ayrı rollout ölçüldü. Prod'da 3 replika vardır.
+böylece iki ayrı rollout ölçüldü. Prod'da 3 replika vardır. İlk denemede betik özeti yazdırırken bir kodlama hatasıyla çöktü ve
+ölçüm kayboldu; betik düzeltilip test yeniden çalıştırıldı. Git geçmişindeki dört "Kesinti testi" commit'i bu yüzdendir (iki deneme × etiketi değiştir ve geri al).
 
 | Ölçüt | Sonuç |
 |---|---|
@@ -212,7 +213,7 @@ python scripts/kesinti_testi.py http://prod.172.130.190.59.nip.io/version 230 10
 
 | Sorun | Neden | Çözüm |
 |---|---|---|
-| Azure ücretsiz hesabı okul e-postasıyla açılamadı ("not eligible") | Okul hesabı kurum hesabıydı | Kişisel Microsoft hesabı ve düşük bakiyeli sanal banka kartıyla ücretsiz hesap açıldı |
+| Azure ücretsiz hesabı okul e-postasıyla açılamadı ("You're not eligible for an Azure free account") | Azure kesin sebebi belirtmedi; okul hesabının kurum hesabı olması ya da daha önce kullanılmış olması olası | Kişisel Microsoft hesabı ve düşük bakiyeli sanal banka kartıyla ücretsiz hesap açıldı |
 | ACR oluşturulamadı | West Europe yeni müşteri kabul etmiyordu | ACR North Europe'ta açıldı |
 | `az aks create` "Incorrect padding" verdi | `~/.ssh` yoktu, CLI varsayılan yolu anahtar metni sandı | `ssh-keygen` ile anahtar üretilip `--ssh-key-value` verildi |
 | `Standard_B2s` aboneliğe kapalıydı | Deneme aboneliğinde bölgeye göre VM boyutu kısıtı var | 12 bölge tarandı, Sweden Central'da `Standard_B2s_v2` açılabildi |
@@ -222,8 +223,8 @@ python scripts/kesinti_testi.py http://prod.172.130.190.59.nip.io/version 230 10
 
 ### 7. Maliyet
 
-Bütçe uyarısı 50 USD üzerinden kuruldu (eşikler 10 / 25 / 50 USD). Harcamalar 200 USD'lik deneme kredisinden düştü;
-ücretli plana geçilmedi ve karttan para çekilmedi. Kart yalnızca doğrulama içindi ve düşük bakiyeli bir sanal karttı.
+Bütçe uyarısı 50 USD üzerinden kuruldu (eşikler 10 / 25 / 50 USD). Harcamalar 200 USD'lik deneme kredisinden karşılanır;
+ücretli plana (pay-as-you-go) geçilmedi. Kart yalnızca kimlik doğrulaması için kullanıldı ve düşük bakiyeli bir sanal karttı.
 
 Ana maliyet kalemleri (nitelik olarak anlatılmıştır, ölçüm değildir; güncel fiyatlar Azure fiyat sayfasından kontrol edilmelidir):
 
@@ -306,5 +307,10 @@ Bu projede **Claude Code** (Anthropic) yapay zekâ kodlama asistanı kullanıld�
 - Promotion ve rollback demosunun hazırlanması
 - Mimari diyagramın (Mermaid) ve bu raporun yazılması
 
-Öğrencinin yaptıkları: proje konusunun ve mimari yönün seçilmesi, Azure hesabı ve sanal kartın açılması, bütçe uyarısının kurulması,
-GitHub secret'larının eklenmesi, çıktıların gözden geçirilmesi, ekran görüntülerinin ve gerçek harcama rakamlarının eklenmesi, demo videosunun kaydı.
+Yapay zekâ asistanının ayrıca yaptıkları: Git commit ve push işlemleri, ACR erişim token'larının oluşturulması, kesinti ölçüm betiğinin yazılması,
+ve ekran görüntülerinden bir kısmının (Argo CD uygulama listesi, GitHub commit geçmişi ve CI sayfaları, maliyet başlangıç kutusu) tarayıcı panelinden alınıp kırpılması.
+
+Öğrencinin yaptıkları: Azure hesabının ve sanal kartın açılması, bütçe uyarısının kurulması, GitHub'a secret'ların eklenmesi, parola ve kimlik doğrulama
+adımlarının (Azure ve Argo CD girişleri) yapılması, ekran görüntülerinin bir bölümünün (Azure kaynakları, ACR, Key Vault, abonelik maliyet panelleri ve
+rollback görüntüleri) alınması, asistanın çıktılarının gözden geçirilip yönlendirilmesi, demo videosunun kaydı ve gerçek harcama rakamlarının eklenmesi.
+Proje konusu (Proje 10) ders şartnamesinde öğrenci numarasına atanmıştır.
