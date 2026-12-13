@@ -37,47 +37,9 @@ Ayrıntılar: [docs/azure-setup.md](docs/azure-setup.md). Bu depodaki değerler 
 
 ## Mimari diyagram
 
-```mermaid
-flowchart LR
-    dev["Geliştirici"]
-    user["Kullanıcı<br/>*.nip.io"]
+<img src="docs/img/mimari-diyagram.png" alt="Mimari diyagram" width="72%">
 
-    subgraph GH["GitHub"]
-        repo["Git deposu<br/>app · charts · gitops"]
-        ci["GitHub Actions<br/>lint · build · paketle"]
-    end
-
-    subgraph AZ["Azure · rg-helm-gitops"]
-        acr[("ACR<br/>image + chart<br/>0.1.0 · 0.2.0 · 0.3.0")]
-
-        subgraph AKS["AKS · Sweden Central"]
-            argo["Argo CD<br/>ApplicationSet"]
-            ing["ingress-nginx"]
-            eso["External<br/>Secrets"]
-            subgraph NS["Ortamlar"]
-                direction TB
-                d["dev · 1 replika"]
-                t["test · 2 replika"]
-                p["prod · 3 replika"]
-                d -->|"terfi"| t -->|"terfi"| p
-            end
-        end
-
-        mi["Managed Identity"]
-        kv[("Key Vault")]
-    end
-
-    dev -->|"commit / etiket"| repo
-    repo --> ci
-    ci -->|"image + chart push"| acr
-    repo -->|"values + sürüm"| argo
-    acr -->|"chart"| argo
-    argo -->|"sync"| NS
-    user --> ing --> NS
-    eso -->|"Workload Identity"| mi
-    mi -->|"okur"| kv
-    eso -->|"Secret"| NS
-```
+_Diyagramın düzenlenebilir Mermaid kaynağı: [docs/mimari-diyagram.mmd](docs/mimari-diyagram.mmd)._
 
 **Akış:** Geliştirici kodu ya da bir `chart-vX.Y.Z` etiketini GitHub'a gönderir. CI image'ı
 ve Helm chart'ını ACR'ye yükler. Argo CD ApplicationSet, `gitops/envs/*/config.json` dosyalarındaki
@@ -172,15 +134,15 @@ Kasıtlı olarak hatalı bir **chart 0.3.0** yayınlandı (readiness probe yolu 
 
 **Argo CD uygulama listesi:** hatalı 0.3.0'a alınan `webapp-dev` **Progressing**, test ve prod 0.2.0'da **Healthy**.
 
-![Argo CD: webapp-dev Progressing, test ve prod Healthy](docs/img/rollback-progressing.png)
+<img src="docs/img/rollback-progressing.png" alt="Argo CD: webapp-dev Progressing, test ve prod Healthy" width="62%">
 
 **Pod ağacı:** eski ReplicaSet'in pod'u `1/1` çalışıyor, hatalı 0.3.0'ın yeni pod'u `0/1` hazır olamıyor.
 
-![Argo CD pod ağacı: eski pod 1/1, yeni pod 0/1](docs/img/rollback-pod-agaci.png)
+<img src="docs/img/rollback-pod-agaci.png" alt="Argo CD pod ağacı: eski pod 1/1, yeni pod 0/1" width="62%">
 
 **kubectl çıktısı:** pod'lar chart etiketleriyle (`webapp-0.2.0` çalışıyor, `webapp-0.3.0` hazır değil).
 
-![kubectl get pods: 0.2.0 1/1, 0.3.0 0/1](docs/img/rollback-kubectl.png)
+<img src="docs/img/rollback-kubectl.png" alt="kubectl get pods: 0.2.0 1/1, 0.3.0 0/1" width="62%">
 
 Sonuç: ACR'de chart sürümleri `0.1.0`, `0.2.0`, `0.3.0` (hatalı); dev, test ve prod `0.2.0`'da.
 
@@ -241,7 +203,7 @@ işlediği için *Cost analysis* sayfası bu tarihte henüz veri göstermedi. Ay
 sayfalarını desteklemiyor (Azure hatası: *subscription doesn't have valid WebDirect/AIRS offer type*); maliyet verisi yalnızca
 fatura hesabı kapsamında görüntülenebiliyor.
 
-![Azure portalı: 200 USD kullanılabilir kredi, 30 gün kaldı](docs/img/maliyet-baslangic.png)
+<img src="docs/img/maliyet-baslangic.png" alt="Azure portalı: 200 USD kullanılabilir kredi, 30 gün kaldı" width="48%">
 
 **Gerçek harcama özeti (Azure portalından doldurulacak):**
 
@@ -259,31 +221,31 @@ az group delete -n rg-helm-gitops --yes --no-wait
 
 **8.1 Azure kaynak grubu (`rg-helm-gitops`).** AKS ve Key Vault, Managed Identity ile birlikte Sweden Central'da; ACR North Europe'ta.
 
-![Kaynak grubundaki kaynaklar](docs/img/azure-kaynaklar.png)
+<img src="docs/img/azure-kaynaklar.png" alt="Kaynak grubundaki kaynaklar" width="62%">
 
 **8.2 ACR'deki Helm chart sürümleri (`helm/webapp`).** `0.1.0` ilk sürüm, `0.2.0` terfi edilen iyi sürüm, `0.3.0` rollback demosu için kasıtlı hatalı sürüm.
 
-![ACR helm/webapp etiketleri](docs/img/acr-depolar.png)
+<img src="docs/img/acr-depolar.png" alt="ACR helm/webapp etiketleri" width="60%">
 
 **8.3 Key Vault'taki secret'lar.** Her ortamın şifresi ayrı bir secret olarak tutuluyor; değerler Git'te yok.
 
-![Key Vault secret listesi](docs/img/keyvault.png)
+<img src="docs/img/keyvault.png" alt="Key Vault secret listesi" width="60%">
 
 **8.4 Abonelik maliyet panelleri (kurulumdan kısa süre sonra).** Azure maliyet verisini gecikmeli işlediği için paneller henüz veri göstermiyor; bkz. bölüm 7.
 
-![Abonelik Overview maliyet panelleri](docs/img/maliyet.png)
+<img src="docs/img/maliyet.png" alt="Abonelik Overview maliyet panelleri" width="62%">
 
 **8.5 Git geçmişi: terfi ve geri dönüş commit'leri.** Chart 0.2.0, üç ortamın terfi commit'leri (dev, test, prod), kasıtlı hatalı chart 0.3.0, dev'e terfisi ve `git revert` ile rollback. Tüm değişiklikler Git commit'iyle yapıldı.
 
-![GitHub commit geçmişi: Promotion ve Rollback commit'leri](docs/img/commit-gecmisi.png)
+<img src="docs/img/commit-gecmisi.png" alt="GitHub commit geçmişi: Promotion ve Rollback commit'leri" width="44%">
 
 **8.6 GitHub Actions çalışmaları.** `ci #1` (4 Aralık) kırmızıdır: `lint` geçti ama `image` işi ACR girişinde başarısız oldu, çünkü o tarihte ACR ve GitHub secret'ları henüz oluşturulmamıştı. Sonraki sekiz çalışma yeşildir; `chart-v0.1.0`, `chart-v0.2.0` ve `chart-v0.3.0` etiketli çalışmalar chart'ı ACR'ye yükledi.
 
-![GitHub Actions: CI çalışmaları](docs/img/ci.png)
+<img src="docs/img/ci.png" alt="GitHub Actions: CI çalışmaları" width="34%">
 
 **8.7 Argo CD uygulama listesi.** `webapp-dev`, `webapp-test` ve `webapp-prod` aynı ApplicationSet'ten üretildi; üçü de ACR'deki `helm/webapp` chart'ının `0.2.0` sürümünde, **Healthy** ve **Synced**.
 
-![Argo CD: üç uygulama Healthy ve Synced, chart 0.2.0](docs/img/argocd-uygulamalar.png)
+<img src="docs/img/argocd-uygulamalar.png" alt="Argo CD: üç uygulama Healthy ve Synced, chart 0.2.0" width="62%">
 
 Rollback demosunun görüntüleri bölüm 5.3'tedir. Aşağıdaki görüntü henüz eklenmedi:
 

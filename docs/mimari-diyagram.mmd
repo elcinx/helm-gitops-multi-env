@@ -1,0 +1,39 @@
+flowchart TB
+    dev["Geliştirici"]
+    user["Kullanıcı<br/>*.nip.io"]
+
+    subgraph GH["GitHub"]
+        repo["Git deposu<br/>app · charts · gitops"]
+        ci["GitHub Actions<br/>lint · build · paketle"]
+    end
+
+    subgraph AZ["Azure · rg-helm-gitops"]
+        acr[("ACR<br/>image + chart<br/>0.1.0 · 0.2.0 · 0.3.0")]
+
+        subgraph AKS["AKS · Sweden Central"]
+            argo["Argo CD<br/>ApplicationSet"]
+            ing["ingress-nginx"]
+            eso["External<br/>Secrets"]
+            subgraph NS["Ortamlar"]
+                direction LR
+                d["dev · 1 replika"]
+                t["test · 2 replika"]
+                p["prod · 3 replika"]
+                d -->|"terfi"| t -->|"terfi"| p
+            end
+        end
+
+        mi["Managed Identity"]
+        kv[("Key Vault")]
+    end
+
+    dev -->|"commit / etiket"| repo
+    repo --> ci
+    ci -->|"image + chart push"| acr
+    repo -->|"values + sürüm"| argo
+    acr -->|"chart"| argo
+    argo -->|"sync"| NS
+    user --> ing --> NS
+    eso -->|"Workload Identity"| mi
+    mi -->|"okur"| kv
+    eso -->|"Secret"| NS
