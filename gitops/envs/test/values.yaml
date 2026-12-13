@@ -1,7 +1,7 @@
 replicaCount: 2
 env: test
 image:
-  tag: "1.0.0"
+  tag: "b85a66f"
 ingress:
   host: test.172.130.190.59.nip.io
 resources:
