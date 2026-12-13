@@ -256,18 +256,30 @@ az group delete -n rg-helm-gitops --yes --no-wait
 
 ### 8. Ekran görüntüleri
 
-Aşağıdaki görüntüler `docs/img/` altına eklenecektir:
+**8.1 Azure kaynak grubu (`rg-helm-gitops`).** AKS ve Key Vault, Managed Identity ile birlikte Sweden Central'da; ACR North Europe'ta.
 
-| Görüntü | Dosya |
-|---|---|
-| Azure portalı: kaynak grubundaki kaynaklar | `docs/img/azure-kaynaklar.png` |
-| ACR: `webapp` image'ları ve `helm/webapp` chart sürümleri | `docs/img/acr-depolar.png` |
-| Key Vault: üç secret | `docs/img/keyvault.png` |
-| Argo CD: üç uygulama Synced / Healthy | `docs/img/argocd-uygulamalar.png` |
-| Rollback: dev **Progressing** hâli (bölüm 5.3'e eklendi) | `docs/img/rollback-progressing.png`, `docs/img/rollback-pod-agaci.png`, `docs/img/rollback-kubectl.png` |
-| GitHub: Promotion ve Rollback commit geçmişi | `docs/img/commit-gecmisi.png` |
-| GitHub Actions: başarılı CI çalışmaları | `docs/img/ci.png` |
-| Maliyet analizi ve bütçe uyarısı | `docs/img/maliyet.png` |
+![Kaynak grubundaki kaynaklar](docs/img/azure-kaynaklar.png)
+
+**8.2 ACR'deki Helm chart sürümleri (`helm/webapp`).** `0.1.0` ilk sürüm, `0.2.0` terfi edilen iyi sürüm, `0.3.0` rollback demosu için kasıtlı hatalı sürüm.
+
+![ACR helm/webapp etiketleri](docs/img/acr-depolar.png)
+
+**8.3 Key Vault'taki secret'lar.** Her ortamın şifresi ayrı bir secret olarak tutuluyor; değerler Git'te yok.
+
+![Key Vault secret listesi](docs/img/keyvault.png)
+
+**8.4 Abonelik maliyet panelleri (kurulumdan kısa süre sonra).** Azure maliyet verisini gecikmeli işlediği için paneller henüz veri göstermiyor; bkz. bölüm 7.
+
+![Abonelik Overview maliyet panelleri](docs/img/maliyet.png)
+
+Rollback demosunun görüntüleri bölüm 5.3'tedir. Aşağıdaki görüntüler henüz eklenmedi:
+
+| Görüntü | Dosya | Durum |
+|---|---|---|
+| Argo CD: üç uygulama Synced / Healthy | `docs/img/argocd-uygulamalar.png` | Eklenecek |
+| GitHub: Promotion ve Rollback commit geçmişi | `docs/img/commit-gecmisi.png` | Eklenecek |
+| GitHub Actions: başarılı CI çalışmaları | `docs/img/ci.png` | Eklenecek |
+| Maliyet analizi (veri işlendikten sonra) | `docs/img/maliyet-analiz.png` | Eklenecek |
 
 ### 9. Sınırlamalar ve geliştirme önerileri
 
