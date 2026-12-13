@@ -16,6 +16,7 @@ gitops/
   argocd/               ApplicationSet (3 ortamı tek şablondan üretir)
   external-secrets/     ClusterSecretStore (Azure Key Vault)
 .github/workflows/      CI: lint, image build, chart paketleme ve OCI push
+scripts/                Rollout sırasında kayıp istek ölçümü (kesinti_testi.py)
 docs/azure-setup.md     Azure kurulum adımları
 ```
 
@@ -158,7 +159,7 @@ Terfi, ilgili `config.json` dosyasındaki sürümü değiştirip commit etmekle 
 | 3 | `Promotion: prod -> chart 0.2.0` | prod yenilendi |
 
 `maxUnavailable: 0` ayarı nedeniyle eski pod'lar yenileri hazır olana kadar servis vermeye devam eder. Her terfiden sonra
-üç ortamın `/health` adresi 200 döndürdü. (Terfi sırasında kesintisiz yanıt, sürekli istek göndererek ayrıca ölçülmedi.)
+üç ortamın `/health` adresi 200 döndürdü. Rollout sırasında kaybedilen istek sayısı ayrıca ölçüldü (bkz. 5.4).
 
 #### 5.3 Hatalı sürümde geri dönüş (rollback) demosu
 
@@ -170,6 +171,30 @@ Kasıtlı olarak hatalı bir **chart 0.3.0** yayınlandı (readiness probe yolu 
 - Chart kaynağındaki hatalı değişiklik de geri alındı; ACR'deki 0.3.0 geçmiş kaydı olarak kaldı.
 
 Sonuç: ACR'de chart sürümleri `0.1.0`, `0.2.0`, `0.3.0` (hatalı); dev, test ve prod `0.2.0`'da.
+
+#### 5.4 Rollout sırasında kaybedilen istek ölçümü
+
+`scripts/kesinti_testi.py` betiği, prod adresine (`/version`) 230 saniye boyunca saniyede yaklaşık 10 istek gönderdi.
+Test sürerken prod'un image etiketi Git commit'iyle değiştirilip (`b85a66f` → `33bf4b4`) ardından `git revert` ile geri alındı;
+böylece iki ayrı rollout ölçüldü. Prod'da 3 replika vardır.
+
+| Ölçüt | Sonuç |
+|---|---|
+| Toplam istek | 2300 |
+| Başarısız istek (hata kodu, zaman aşımı, bağlantı hatası) | **0** (%0,00) |
+| Rollout 1 (eski → yeni): iki sürümün bir arada yanıt verdiği pencere | yaklaşık 25 sn (42. – 67. saniye); tetiklemeden `rollout status` bitişine kadar 36 sn |
+| Rollout 2 (geri alma): iki sürümün bir arada yanıt verdiği pencere | yaklaşık 25 sn (92. – 117. saniye); tetiklemeden `rollout status` bitişine kadar 36 sn |
+| Yanıt veren sürümler | `b85a66f`: 1801 istek, `33bf4b4`: 499 istek |
+
+Rollout sırasında eski ve yeni pod'lar bir arada yanıt verdi; bu, `maxUnavailable: 0` stratejisinin beklenen davranışıdır.
+
+Bu ölçümün sınırları: tek bir istemciden, tek bir adrese (`/version`) ve saniyede yaklaşık 10 istekle yapıldı; gecikme ölçülmedi
+ve her istek için 3 saniyelik zaman aşımı kullanıldı. Sonuç, bu koşullar için 0 kayıp demektir; yüksek yük altında aynı sonuç garanti edilmez.
+Testi tekrarlamak için:
+
+```powershell
+python scripts/kesinti_testi.py http://prod.172.130.190.59.nip.io/version 230 10
+```
 
 ### 6. Karşılaşılan sorunlar ve çözümleri
 
