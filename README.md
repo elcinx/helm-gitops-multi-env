@@ -272,13 +272,19 @@ az group delete -n rg-helm-gitops --yes --no-wait
 
 ![Abonelik Overview maliyet panelleri](docs/img/maliyet.png)
 
+**8.5 Git geçmişi: terfi ve geri dönüş commit'leri.** Chart 0.2.0, üç ortamın terfi commit'leri (dev, test, prod), kasıtlı hatalı chart 0.3.0, dev'e terfisi ve `git revert` ile rollback. Tüm değişiklikler Git commit'iyle yapıldı.
+
+![GitHub commit geçmişi: Promotion ve Rollback commit'leri](docs/img/commit-gecmisi.png)
+
+**8.6 GitHub Actions çalışmaları.** `ci #1` (4 Aralık) kırmızıdır: `lint` geçti ama `image` işi ACR girişinde başarısız oldu, çünkü o tarihte ACR ve GitHub secret'ları henüz oluşturulmamıştı. Sonraki sekiz çalışma yeşildir; `chart-v0.1.0`, `chart-v0.2.0` ve `chart-v0.3.0` etiketli çalışmalar chart'ı ACR'ye yükledi.
+
+![GitHub Actions: CI çalışmaları](docs/img/ci.png)
+
 Rollback demosunun görüntüleri bölüm 5.3'tedir. Aşağıdaki görüntüler henüz eklenmedi:
 
 | Görüntü | Dosya | Durum |
 |---|---|---|
 | Argo CD: üç uygulama Synced / Healthy | `docs/img/argocd-uygulamalar.png` | Eklenecek |
-| GitHub: Promotion ve Rollback commit geçmişi | `docs/img/commit-gecmisi.png` | Eklenecek |
-| GitHub Actions: başarılı CI çalışmaları | `docs/img/ci.png` | Eklenecek |
 | Maliyet analizi (veri işlendikten sonra) | `docs/img/maliyet-analiz.png` | Eklenecek |
 
 ### 9. Sınırlamalar ve geliştirme önerileri
