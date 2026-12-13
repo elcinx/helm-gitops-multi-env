@@ -35,7 +35,52 @@ kendi değerlerinle doldur (`grep -r REPLACE_ .`).
 
 ## Mimari diyagram
 
-_TODO (Faz 6)_
+```mermaid
+flowchart LR
+    dev["Geliştirici"]
+
+    subgraph GH["GitHub"]
+        repo["Git deposu<br/>app/ · charts/ · gitops/envs/"]
+        ci["GitHub Actions CI<br/>lint · image build · chart paketleme"]
+    end
+
+    subgraph AZ["Azure · rg-helm-gitops"]
+        acr[("ACR<br/>webapp image<br/>helm/webapp chart 0.1.0 · 0.2.0 · 0.3.0")]
+        kv[("Key Vault<br/>dev/test/prod-app-secret")]
+        mi["Managed Identity<br/>Key Vault Secrets User"]
+
+        subgraph AKS["AKS · Sweden Central"]
+            argo["Argo CD<br/>ApplicationSet"]
+            eso["External Secrets<br/>Operator"]
+            ing["ingress-nginx"]
+            subgraph NS["Namespace'ler"]
+                d["dev · 1 replika"]
+                t["test · 2 replika"]
+                p["prod · 3 replika"]
+            end
+        end
+    end
+
+    user["Kullanıcı<br/>dev/test/prod.IP.nip.io"]
+
+    dev -->|"commit / chart-v* etiketi"| repo
+    repo -->|"tetikler"| ci
+    ci -->|"docker push"| acr
+    ci -->|"helm push OCI"| acr
+    repo -->|"values + chartVersion"| argo
+    acr -->|"chart çekilir"| argo
+    argo -->|"sync"| NS
+    eso -->|"Workload Identity"| mi
+    mi -->|"secret okur"| kv
+    eso -->|"Kubernetes Secret"| NS
+    user --> ing --> NS
+```
+
+**Akış:** Geliştirici kodu ya da bir `chart-vX.Y.Z` etiketini GitHub'a gönderir. CI image'ı
+ve Helm chart'ını ACR'ye yükler. Argo CD ApplicationSet, `gitops/envs/*/config.json` dosyalarındaki
+`chartVersion` değerine göre chart'ı ACR'den, ortam values dosyasını Git'ten alıp her ortama uygular.
+External Secrets, Workload Identity ile Key Vault'tan şifreleri çekip her namespace'e Kubernetes
+Secret olarak yazar. Trafik ingress-nginx üzerinden ortamlara dağılır.
 
 ## Rapor
 
