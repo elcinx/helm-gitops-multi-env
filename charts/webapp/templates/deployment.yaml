@@ -6,6 +6,12 @@ metadata:
     {{- include "webapp.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
+  # Yeni sürüm gelirken eski pod'lar hazır olana kadar servis dışı kalmaz.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       {{- include "webapp.selectorLabels" . | nindent 6 }}
@@ -13,6 +19,7 @@ spec:
     metadata:
       labels:
         {{- include "webapp.selectorLabels" . | nindent 8 }}
+        helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
     spec:
       containers:
         - name: app
