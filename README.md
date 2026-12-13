@@ -37,45 +37,45 @@ Ayrıntılar: [docs/azure-setup.md](docs/azure-setup.md). Bu depodaki değerler 
 ## Mimari diyagram
 
 ```mermaid
-flowchart TB
+flowchart LR
     dev["Geliştirici"]
-    user["Kullanıcı<br/>dev / test / prod .nip.io"]
+    user["Kullanıcı<br/>*.nip.io"]
 
     subgraph GH["GitHub"]
-        repo["Git deposu<br/>app/ · charts/ · gitops/envs/"]
-        ci["GitHub Actions CI<br/>lint · image build · chart paketleme"]
+        repo["Git deposu<br/>app · charts · gitops"]
+        ci["GitHub Actions<br/>lint · build · paketle"]
     end
 
     subgraph AZ["Azure · rg-helm-gitops"]
-        acr[("ACR<br/>webapp image<br/>helm/webapp chart 0.1.0 · 0.2.0 · 0.3.0")]
+        acr[("ACR<br/>image + chart<br/>0.1.0 · 0.2.0 · 0.3.0")]
 
         subgraph AKS["AKS · Sweden Central"]
             argo["Argo CD<br/>ApplicationSet"]
             ing["ingress-nginx"]
-            eso["External Secrets<br/>Operator"]
-            subgraph NS["Namespace'ler"]
-                direction LR
-                d["dev<br/>1 replika"]
-                t["test<br/>2 replika"]
-                p["prod<br/>3 replika"]
+            eso["External<br/>Secrets"]
+            subgraph NS["Ortamlar"]
+                direction TB
+                d["dev · 1 replika"]
+                t["test · 2 replika"]
+                p["prod · 3 replika"]
                 d -->|"terfi"| t -->|"terfi"| p
             end
         end
 
-        mi["Managed Identity<br/>Key Vault Secrets User"]
-        kv[("Key Vault<br/>dev / test / prod-app-secret")]
+        mi["Managed Identity"]
+        kv[("Key Vault")]
     end
 
-    dev -->|"commit / chart-v* etiketi"| repo
-    repo -->|"tetikler"| ci
-    ci -->|"docker push · helm push OCI"| acr
-    repo -->|"values + chartVersion"| argo
-    acr -->|"chart çekilir"| argo
+    dev -->|"commit / etiket"| repo
+    repo --> ci
+    ci -->|"image + chart push"| acr
+    repo -->|"values + sürüm"| argo
+    acr -->|"chart"| argo
     argo -->|"sync"| NS
     user --> ing --> NS
     eso -->|"Workload Identity"| mi
-    mi -->|"secret okur"| kv
-    eso -->|"Kubernetes Secret"| NS
+    mi -->|"okur"| kv
+    eso -->|"Secret"| NS
 ```
 
 **Akış:** Geliştirici kodu ya da bir `chart-vX.Y.Z` etiketini GitHub'a gönderir. CI image'ı
