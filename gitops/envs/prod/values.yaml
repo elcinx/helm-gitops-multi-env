@@ -1,7 +1,7 @@
 replicaCount: 3
 env: prod
 image:
-  tag: "b85a66f"
+  tag: "33bf4b4"
 ingress:
   host: prod.172.130.190.59.nip.io
 resources:
