@@ -280,11 +280,14 @@ az group delete -n rg-helm-gitops --yes --no-wait
 
 ![GitHub Actions: CI çalışmaları](docs/img/ci.png)
 
-Rollback demosunun görüntüleri bölüm 5.3'tedir. Aşağıdaki görüntüler henüz eklenmedi:
+**8.7 Argo CD uygulama listesi.** `webapp-dev`, `webapp-test` ve `webapp-prod` aynı ApplicationSet'ten üretildi; üçü de ACR'deki `helm/webapp` chart'ının `0.2.0` sürümünde, **Healthy** ve **Synced**.
+
+![Argo CD: üç uygulama Healthy ve Synced, chart 0.2.0](docs/img/argocd-uygulamalar.png)
+
+Rollback demosunun görüntüleri bölüm 5.3'tedir. Aşağıdaki görüntü henüz eklenmedi:
 
 | Görüntü | Dosya | Durum |
 |---|---|---|
-| Argo CD: üç uygulama Synced / Healthy | `docs/img/argocd-uygulamalar.png` | Eklenecek |
 | Maliyet analizi (veri işlendikten sonra) | `docs/img/maliyet-analiz.png` | Eklenecek |
 
 ### 9. Sınırlamalar ve geliştirme önerileri
