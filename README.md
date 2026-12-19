@@ -205,11 +205,13 @@ fatura hesabı kapsamında görüntülenebiliyor.
 
 <img src="docs/img/maliyet-baslangic.png" alt="Azure portalı: 200 USD kullanılabilir kredi, 30 gün kaldı" width="48%">
 
-**Gerçek harcama özeti (Azure portalından doldurulacak):**
+**Gerçek harcama özeti (Azure portalı, Cost analysis):**
 
-- Cost Management → Cost analysis, toplam harcama: `<TUTAR> USD` (`<TARİH>` itibarıyla)
-- Kalem bazında dağılım: `<AKS: ...> · <ACR: ...> · <Diğer: ...>`
-- Kalan kredi: `<TUTAR> USD`
+- Cost Management → Cost analysis (fatura hesabı kapsamı, *Accumulated costs*), 11 Aralık'tan 19 Aralık 2026'ya kadar gerçekleşen toplam harcama: **2,76 USD** (Azure'un 31 Aralık'a kadar gösterdiği tahmini toplam: 8,72 USD; AKS kümesi 13 Aralık'ta durdurulduğu için gerçek değer bunun altında kalabilir)
+- Hizmet bazında dağılım: Virtual Network 1,35 USD · Container Registry 0,94 USD · Virtual Machines 0,31 USD · Storage 0,16 USD · Key Vault, Bandwidth ve Load Balancer toplamda 0,01 USD'nin altında. "Virtual Network" kaleminin büyük kısmının düğüm grubundaki statik genel IP'lerden geldiği tahminidir; portal bunu kalem düzeyinde doğrulamadı.
+- Gerçekleşen harcama, 200 USD'lik deneme kredisinin yaklaşık %1,4'ü kadardır (2,76 / 200).
+
+<img src="docs/img/maliyet-analiz.png" alt="Azure Cost analysis: gerçekleşen maliyet 2,76 USD; hizmet, bölge ve kaynak grubu dağılımı" width="85%">
 
 Teslimden sonra tüm kaynaklar silinir:
 
@@ -247,11 +249,7 @@ az group delete -n rg-helm-gitops --yes --no-wait
 
 <img src="docs/img/argocd-uygulamalar.png" alt="Argo CD: üç uygulama Healthy ve Synced, chart 0.2.0" width="62%">
 
-Rollback demosunun görüntüleri bölüm 5.3'tedir. Aşağıdaki görüntü henüz eklenmedi:
-
-| Görüntü | Dosya | Durum |
-|---|---|---|
-| Maliyet analizi (veri işlendikten sonra) | `docs/img/maliyet-analiz.png` | Eklenecek |
+Rollback demosunun görüntüleri bölüm 5.3'tedir; gerçek maliyet analizi görüntüsü (`docs/img/maliyet-analiz.png`) bölüm 7'dedir.
 
 ### 9. Sınırlamalar ve geliştirme önerileri
 
