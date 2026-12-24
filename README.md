@@ -262,7 +262,7 @@ Rollback demosunun görüntüleri bölüm 5.3'tedir; gerçek maliyet analizi gö
 
 ## Yapay zekâ kullanım beyanı
 
-Bu projede **Claude Code** (Anthropic) yapay zekâ kodlama asistanı kullanıldı. Projeyi ben yönlendirdim; asistanın önerdiği ve çalıştırdığı her adımı (kaynak oluşturma, commit, push, kümenin başlatılıp durdurulması) gözden geçirip onayladım, sonuçları kontrol ettim. Teknik işlerin önemli bir bölümü ise asistan tarafından yazılmış ve uygulanmıştır.
+Bu projede **Claude Code** (Anthropic) yapay zekâ kodlama asistanı kullanıldı. Projeyi ben yönlendirdim; asistanın önerdiği ve çalıştırdığı her adımı (kaynak oluşturma, commit, push, kümenin başlatılıp durdurulması) gözden geçirip onayladım, sonuçları kontrol ettim. 
 
 **Yapay zekâdan destek alınan kısımlar:**
 
