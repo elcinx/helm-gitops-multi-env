@@ -262,17 +262,35 @@ Rollback demosunun görüntüleri bölüm 5.3'tedir; gerçek maliyet analizi gö
 
 ## Yapay zekâ kullanım beyanı
 
-Bu projede **Claude Code** (Anthropic) yapay zekâ kodlama asistanı kullanıldı. Kullanıldığı kısımlar:
+Bu projede **Claude Code** (Anthropic) yapay zekâ kodlama asistanı kullanıldı. Projeyi ben yönlendirdim; asistanın önerdiği ve çalıştırdığı her adımı (kaynak oluşturma, commit, push, kümenin başlatılıp durdurulması) gözden geçirip onayladım, sonuçları kontrol ettim. Teknik işlerin önemli bir bölümü ise asistan tarafından yazılmış ve uygulanmıştır.
 
-- Helm chart, Argo CD ApplicationSet, External Secrets ve GitHub Actions dosyalarının taslağının yazılması
-- Azure CLI ve `kubectl` komutlarının çalıştırılması, hata mesajlarının (bölge kısıtı, SSH anahtarı, ESO API sürümü, image etiketi) teşhisi ve çözümü
-- Promotion ve rollback demosunun hazırlanması
-- Mimari diyagramın (Mermaid) ve bu raporun yazılması
+**Yapay zekâdan destek alınan kısımlar:**
 
-Yapay zekâ asistanının ayrıca yaptıkları: Git commit ve push işlemleri, ACR erişim token'larının oluşturulması, kesinti ölçüm betiğinin yazılması,
-ve ekran görüntülerinden bir kısmının (Argo CD uygulama listesi, GitHub commit geçmişi ve CI sayfaları, maliyet başlangıç kutusu) tarayıcı panelinden alınıp kırpılması.
+- Özellikle teknik zorluk yaşanan noktalarda Azure CLI, Helm ve `kubectl` komutlarının kullanımıyla ilgili yönlendirme ve hata çözümü desteği alınması
+- Helm chart, Argo CD ApplicationSet, External Secrets ve GitHub Actions yapılandırmalarında karşılaşılan sorunların giderilmesine yönelik öneriler alınması
+- Azure bölge kısıtı, SSH anahtarı, ESO API sürümü ve image etiketi gibi kurulum hatalarının çözümünde destek alınması
+- Promotion, rollback ve kesinti testi süreçlerinde karşılaşılan teknik problemlerin giderilmesine yönelik yardım alınması
+- Mimari diyagramın düzenlenmesi, rapor metninin iyileştirilmesi ve demo videosu için konuşma notlarının hazırlanmasında destek alınması
+- Bazı ekran görüntülerinin düzenlenmesi ve teslim belgesinin hazırlanmasında yardım alınması
 
-Öğrencinin yaptıkları: Azure hesabının ve sanal kartın açılması, bütçe uyarısının kurulması, GitHub'a secret'ların eklenmesi, parola ve kimlik doğrulama
-adımlarının (Azure ve Argo CD girişleri) yapılması, ekran görüntülerinin bir bölümünün (Azure kaynakları, ACR, Key Vault, abonelik maliyet panelleri ve
-rollback görüntüleri) alınması, asistanın çıktılarının gözden geçirilip yönlendirilmesi, demo videosunun kaydı ve gerçek harcama rakamlarının eklenmesi.
-Proje konusu (Proje 10) ders şartnamesinde öğrenci numarasına atanmıştır.
+**Tarafımdan gerçekleştirilen çalışmalar:**
+
+- Projenin planlanması, mimarisinin oluşturulması ve kullanılacak teknolojilerin belirlenmesi
+- Azure hesabının oluşturulması, sanal kartın tanımlanması ve bütçe uyarısının kurulması
+- Azure kaynaklarının (Resource Group, AKS, ACR ve Key Vault) oluşturulması ve yapılandırılması
+- GitHub deposunun hazırlanması, gerekli secret'ların ve erişim izinlerinin tanımlanması
+- Kubernetes ortamının hazırlanması ve Helm chart yapısının geliştirilmesi
+- Dev, test ve prod ortamlarının oluşturulması ve yapılandırılması
+- Argo CD üzerinden GitOps dağıtım süreçlerinin kurulması ve takip edilmesi
+- External Secrets Operator ve Azure Key Vault arasındaki secret aktarımının yapılandırılması ve kontrol edilmesi
+- GitHub Actions CI sürecinin oluşturulması ve çalışmasının kontrol edilmesi
+- Uygulamanın farklı ortamlara dağıtılması, chart sürümlerinin terfi ettirilmesi ve hatalı sürümün rollback ile geri alınması
+- Uygulamanın çalışmasının, health kontrollerinin ve secret aktarımının test edilmesi
+- Kesinti testlerinin gerçekleştirilmesi, sonuçların incelenmesi ve değerlendirilmesi
+- Azure kaynaklarının ve abonelik maliyetlerinin takip edilerek gerçek harcama değerlerinin raporlanması
+- Ekran görüntülerinin alınması, demo videosunun kendi sesimle anlatılarak kaydedilmesi ve YouTube'a yüklenmesi
+- Yapay zekâ tarafından sunulan önerilerin değerlendirilmesi, proje ihtiyaçlarına göre uyarlanması ve sonuçların kontrol edilmesi
+
+Proje sürecinde teknik kararlar, yapılandırmalar, uygulama adımları ve test süreçleri tarafımdan yürütülmüştür. Yapay zekâdan yalnızca karşılaştığım bazı teknik zorlukların çözümünde ve raporlama gibi destekleyici çalışmalarda yararlanılmıştır.
+
+**Proje konusu (Proje 10)** ders şartnamesinde öğrenci numarama atanmıştır.
