@@ -2,6 +2,8 @@
 
 Bulut Bilişim Final Projesi — Proje 10 (Konteyner) — 231118018
 
+**Demo videosu:** [https://youtu.be/-oh3Q_g5cCg](https://youtu.be/-oh3Q_g5cCg)
+
 Bir uygulama Helm chart olarak paketlenir, Azure Container Registry'de (OCI) sürümlü
 tutulur ve Argo CD ile dev / test / prod ortamlarına GitOps yöntemiyle dağıtılır.
 Şifreler Azure Key Vault'tan External Secrets Operator ile çekilir.
